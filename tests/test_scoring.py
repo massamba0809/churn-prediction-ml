@@ -34,7 +34,7 @@ def test_client_a_risque_score_plus_haut_qu_un_client_stable(model, exemple_clie
 
 def test_explication_somme_des_contributions(model, split, exemple_client):
     train, _ = split
-    explainer = scoring.Explainer(model, data.model_inputs(train))
+    explainer = scoring.Explainer.from_reference_data(model, data.model_inputs(train))
     x = features.prepare_customers(exemple_client)
     contrib = explainer.contributions(x)
     logit_client = model.decision_function(x)[0]
@@ -45,7 +45,7 @@ def test_explication_somme_des_contributions(model, split, exemple_client):
 
 def test_actions_pour_un_client_a_risque(model, split, exemple_client):
     train, _ = split
-    explainer = scoring.Explainer(model, data.model_inputs(train))
+    explainer = scoring.Explainer.from_reference_data(model, data.model_inputs(train))
     x = features.prepare_customers(exemple_client)
     actions = scoring.recommend_actions(x, explainer.contributions(x))
     assert 1 <= len(actions) <= 3
@@ -54,9 +54,37 @@ def test_actions_pour_un_client_a_risque(model, split, exemple_client):
 
 def test_pas_d_action_pour_un_client_stable(model, split, exemple_client):
     train, _ = split
-    explainer = scoring.Explainer(model, data.model_inputs(train))
+    explainer = scoring.Explainer.from_reference_data(model, data.model_inputs(train))
     stable = exemple_client.assign(tenure=60, Contract="Two year", TotalCharges=4200.0,
                                    PaymentMethod="Bank transfer (automatic)", InternetService="DSL",
                                    OnlineSecurity="Yes", TechSupport="Yes")
     x = features.prepare_customers(stable)
     assert scoring.recommend_actions(x, explainer.contributions(x)) == []
+
+
+def test_reference_enregistree_equivalente_au_calcul(model, split, exemple_client):
+    """models/reference_means.csv donne les mêmes explications que la moyenne recalculée sur le train."""
+    train, _ = split
+    direct = scoring.Explainer.from_reference_data(model, data.model_inputs(train))
+    charge = scoring.Explainer.load(model)
+    x = features.prepare_customers(exemple_client)
+    np.testing.assert_allclose(direct.contributions(x)["effet"].sort_index(),
+                               charge.contributions(x)["effet"].sort_index(), atol=1e-8)
+
+
+def test_resume_de_performance():
+    perf = scoring.performance_summary()
+    assert round(perf["roc_auc"], 3) == 0.846 and round(perf["recall"], 3) == 0.888
+
+
+def test_leviers_reduisent_le_risque_d_un_client_a_risque(model, exemple_client):
+    leviers = scoring.simulate_levers(model, exemple_client)
+    assert len(leviers) == 3
+    assert all(l["apres"] < l["avant"] for l in leviers)
+    assert leviers == sorted(leviers, key=lambda l: l["gain"], reverse=True)
+
+
+def test_aucun_levier_pour_un_client_deja_engage(model, exemple_client):
+    engage = exemple_client.assign(Contract="Two year", PaymentMethod="Bank transfer (automatic)",
+                                   OnlineSecurity="Yes", TechSupport="Yes")
+    assert scoring.simulate_levers(model, engage) == []

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 MODEL_FILE = MODELS_DIR / "logreg_optimisee.joblib"
+REFERENCE_FILE = MODELS_DIR / "reference_means.csv"
 DEFAULT_THRESHOLD = 0.37          # seuil de la partie 5 (rapport de coûts de 5)
 
 # Noms lisibles des variables (pour l'interface)
@@ -47,6 +48,11 @@ VALUE_LABELS = {
     "No internet service": "Pas d'internet", "No phone service": "Pas de téléphone",
     "Female": "Femme", "Male": "Homme",
 }
+
+
+BINARY_FLAGS = {"is_new_customer", "has_protection_bundle", "internet_no_protection", "auto_payment", "has_family",
+                "fiber_month_to_month", "new_and_mtm", "senior_alone"}
+MONEY_FEATURES = {"MonthlyCharges", "TotalCharges", "avg_monthly_spend", "charge_per_service", "charge_delta"}
 
 
 def label(feature: str) -> str:
@@ -110,14 +116,24 @@ class Explainer:
     ``coef * (x - x_moyen)``, calculées sur les variables transformées puis regroupées par variable d'origine.
     """
 
-    def __init__(self, model, reference: pd.DataFrame):
+    def __init__(self, model, reference_mean: pd.Series):
         self.prep = model.named_steps["prep"]
         self.clf = model.named_steps["modele"]
         self.names = list(self.prep.get_feature_names_out())
         self.coef = pd.Series(self.clf.coef_[0], index=self.names)
-        self.reference_mean = self.prep.transform(reference).mean()
+        self.reference_mean = reference_mean.reindex(self.names)
         nominal = next(cols for name, _, cols in self.prep.transformers_ if name == "nom")
         self.source = {n: self._source_of(n, nominal) for n in self.names}
+
+    @classmethod
+    def from_reference_data(cls, model, reference: pd.DataFrame) -> "Explainer":
+        """Référence = moyenne des variables transformées d'un jeu de clients (le train)."""
+        return cls(model, model.named_steps["prep"].transform(reference).mean())
+
+    @classmethod
+    def load(cls, model, path: Path | str = REFERENCE_FILE) -> "Explainer":
+        """Référence enregistrée (``python -m churn.reference``) : l'appli n'a pas besoin des données brutes."""
+        return cls(model, pd.read_csv(path, index_col=0)["moyenne"])
 
     @staticmethod
     def _source_of(name: str, nominal: list[str]) -> str:
@@ -142,6 +158,12 @@ class Explainer:
         if feature not in row.index:
             return ""
         v = row[feature]
+        if feature in BINARY_FLAGS:
+            return "Oui" if v else "Non"
+        if feature in ("tenure", "contract_length_m"):
+            return f"{int(v)} mois"
+        if feature in MONEY_FEATURES:
+            return f"{v:,.0f} €".replace(",", " ")
         if isinstance(v, (int, float, np.integer, np.floating)):
             return f"{v:,.0f}".replace(",", " ") if float(v).is_integer() else f"{v:,.2f}".replace(",", " ")
         return value_label(v)
@@ -183,3 +205,42 @@ def recommend_actions(features: pd.DataFrame, contributions: pd.DataFrame, limit
             scored.append((weight, action))
     scored.sort(key=lambda t: t[0], reverse=True)
     return [a for _, a in scored[:limit]]
+
+
+def performance_summary() -> dict[str, float]:
+    """Chiffres de la partie 5 affichés dans l'interface (lus dans reports/, avec valeurs de repli)."""
+    out = {"roc_auc": 0.846, "recall": 0.888, "precision": 0.457, "n_test": 1409, "n_train": 5634}
+    try:
+        base = pd.read_csv(REPORTS_DIR / "evaluation_test_seuil_05.csv", index_col=0).loc["Régression logistique"]
+        out["roc_auc"] = float(base["roc_auc"])
+        cost = pd.read_csv(REPORTS_DIR / "evaluation_test_seuil_cout.csv").query(
+            "`modèle` == 'Régression logistique' and `règle`.str.startswith('seuil coût')", engine="python")
+        out["recall"] = float(cost["recall"].iloc[0]); out["precision"] = float(cost["precision"].iloc[0])
+    except (OSError, KeyError, IndexError, ValueError):
+        pass
+    return out
+
+
+# Leviers simulables : (titre, condition d'applicabilité, modifications du client)
+LEVERS = [
+    ("Passer à un contrat d'un an", lambda r: r["Contract"] == "Month-to-month", {"Contract": "One year"}),
+    ("Passer au prélèvement automatique", lambda r: r["PaymentMethod"] == "Electronic check",
+     {"PaymentMethod": "Bank transfer (automatic)"}),
+    ("Ajouter sécurité en ligne et support technique",
+     lambda r: r["InternetService"] != "No" and (r["OnlineSecurity"] != "Yes" or r["TechSupport"] != "Yes"),
+     {"OnlineSecurity": "Yes", "TechSupport": "Yes"}),
+]
+
+
+def simulate_levers(model, raw_client: pd.DataFrame) -> list[dict]:
+    """Score du client après chaque action applicable (estimation du modèle, pas un effet causal prouvé)."""
+    from .features import prepare_customers
+
+    base = score_customers(model, prepare_customers(raw_client))[0]
+    row = raw_client.iloc[0]
+    out = []
+    for title, applies, changes in LEVERS:
+        if applies(row):
+            after = score_customers(model, prepare_customers(raw_client.assign(**changes)))[0]
+            out.append({"titre": title, "avant": float(base), "apres": float(after), "gain": float(base - after)})
+    return sorted(out, key=lambda d: d["gain"], reverse=True)
