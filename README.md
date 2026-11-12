@@ -21,7 +21,9 @@ Projet de groupe (5 membres) : prédire quels clients risquent de résilier leur
 │   └── processed/    # données préparées (partie 3)
 ├── docs/             # description du problème et des variables (partie 1)
 ├── notebooks/        # un notebook par partie
-├── src/              # code réutilisable (pipeline, fonctions)
+├── src/churn/        # code réutilisable : variables, scoring, calculs métier (bonus)
+├── app/              # application web Streamlit « Churn Radar » (bonus)
+├── tests/            # tests automatiques (pytest)
 ├── models/           # modèles sauvegardés (partie 4)
 ├── reports/          # figures et tableaux de résultats
 ├── requirements.txt
@@ -37,6 +39,18 @@ python -m venv .venv
 source .venv/bin/activate        # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+## Application « Churn Radar » (bonus)
+
+Application web qui exploite le modèle final : analyse d'un client avec explication du score, classement d'un portefeuille, tableau de bord de pilotage de la rétention.
+
+```bash
+streamlit run app/streamlit_app.py     # application sur http://localhost:8501
+pytest -q                              # tests
+docker build -t churn-radar .          # image Docker
+```
+
+Détails, choix de conception et déploiement : [`docs/bonus-application.md`](docs/bonus-application.md).
 
 ## Règles de collaboration
 
