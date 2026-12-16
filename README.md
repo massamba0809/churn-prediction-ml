@@ -23,6 +23,8 @@ Projet de groupe (5 membres) : prédire quels clients risquent de résilier leur
 ├── notebooks/        # un notebook par partie
 ├── src/churn/        # code réutilisable : variables, scoring, calculs métier (bonus)
 ├── app/              # application web Streamlit « Churn Radar » (bonus)
+├── api/              # API FastAPI de la plateforme web
+├── web/              # interface React de la plateforme web
 ├── tests/            # tests automatiques (pytest)
 ├── models/           # modèles sauvegardés (partie 4)
 ├── reports/          # figures et tableaux de résultats
@@ -51,6 +53,28 @@ docker build -t churn-radar .          # image Docker
 ```
 
 Détails, choix de conception et déploiement : [`docs/bonus-application.md`](docs/bonus-application.md).
+
+## Plateforme web « Churn Radar » (React + FastAPI)
+
+Refonte de l'interface de démonstration (`app/app.py`) en plateforme web : vue d'ensemble, analyse d'un client (score, explication, actions, simulations « et si »), portefeuille priorisé avec export CSV, comparaison des modèles. L'API (`api/`) réutilise `src/churn` et les modèles de `models/` ; l'interface (`web/`) est en React, TypeScript, Tailwind CSS, Motion et Recharts.
+
+Prérequis : Python (dépendances de `requirements.txt`) et Node.js 20 ou plus.
+
+```bash
+python lancer.py                       # une seule commande : http://localhost:8000
+```
+
+Au premier lancement, `lancer.py` installe et compile l'interface (environ une minute), puis ouvre le navigateur ; ensuite il démarre directement. Pour travailler sur le code :
+
+```bash
+# Développement : deux terminaux, rechargement automatique
+uvicorn api.main:app --reload          # API sur http://localhost:8000 (doc : /api/docs)
+cd web && npm install && npm run dev   # interface sur http://localhost:5173
+
+# Production : un seul serveur
+cd web && npm install && npm run build && cd ..
+uvicorn api.main:app --port 8000       # plateforme complète sur http://localhost:8000
+```
 
 ## Règles de collaboration
 
