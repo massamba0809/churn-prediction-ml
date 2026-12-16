@@ -1,0 +1,59 @@
+,moyenne
+tenure,-1.008935372e-17
+MonthlyCharges,-2.402527355e-16
+TotalCharges,2.52233843e-17
+log_total_charges,-8.954301427e-17
+avg_monthly_spend,-2.219657818e-16
+charge_delta,-1.008935372e-17
+charge_ratio,4.237528563e-16
+charge_per_service,4.086188257e-16
+n_security_services,-5.296910703e-17
+n_streaming_services,-1.135052294e-17
+n_services_total,-1.034158756e-16
+contract_length_m,5.549144546e-17
+is_new_customer,0.2076677316
+has_protection_bundle,0.1572594959
+internet_no_protection,0.1767838126
+auto_payment,0.4361022364
+has_family,0.5360312389
+fiber_month_to_month,0.3029818956
+new_and_mtm,0.1991480298
+senior_alone,0.08040468584
+tenure_group,2.348065318
+gender_Male,0.5028399006
+SeniorCitizen_Yes,0.1632942847
+Partner_Yes,0.4843805467
+Dependents_Yes,0.2980120696
+PhoneService_Yes,0.9007809727
+MultipleLines_No,0.47657082
+MultipleLines_No phone service,0.09921902733
+MultipleLines_Yes,0.4242101526
+InternetService_DSL,0.3438054668
+InternetService_Fiber optic,0.4407170749
+InternetService_No,0.2154774583
+OnlineSecurity_No,0.4964501242
+OnlineSecurity_No internet service,0.2154774583
+OnlineSecurity_Yes,0.2880724175
+OnlineBackup_No,0.4334398296
+OnlineBackup_No internet service,0.2154774583
+OnlineBackup_Yes,0.3510827121
+DeviceProtection_No,0.4387646432
+DeviceProtection_No internet service,0.2154774583
+DeviceProtection_Yes,0.3457578985
+TechSupport_No,0.4918352858
+TechSupport_No internet service,0.2154774583
+TechSupport_Yes,0.2926872559
+StreamingTV_No,0.3951011715
+StreamingTV_No internet service,0.2154774583
+StreamingTV_Yes,0.3894213703
+StreamingMovies_No,0.3935037274
+StreamingMovies_No internet service,0.2154774583
+StreamingMovies_Yes,0.3910188143
+Contract_Month-to-month,0.5505857295
+Contract_One year,0.208200213
+Contract_Two year,0.2412140575
+PaperlessBilling_Yes,0.5912318069
+PaymentMethod_Bank transfer (automatic),0.2208022719
+PaymentMethod_Credit card (automatic),0.2152999645
+PaymentMethod_Electronic check,0.3356407526
+PaymentMethod_Mailed check,0.228257011

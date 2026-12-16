@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+**/__pycache__
+**/.ipynb_checkpoints
+data
+notebooks
+docs
+tests
+reports/figures
+*.md
+setup_repo.sh

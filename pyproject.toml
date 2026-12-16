@@ -1,0 +1,9 @@
+[project]
+name = "churn-prediction-ml"
+version = "1.0.0"
+description = "Prédiction du churn client : modèles, application Streamlit et tableau de bord de pilotage"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
