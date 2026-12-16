@@ -11,3 +11,7 @@ jupyter==1.1.1
 streamlit==1.68.0
 plotly==7.1.0
 pytest==9.2.0
+# Plateforme web (API FastAPI + interface React dans web/)
+fastapi==0.168.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1
